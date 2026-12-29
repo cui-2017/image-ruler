@@ -1,0 +1,15 @@
+/build/
+/dist/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+*.csv
+*.tif
+*.tiff
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.log
+.env*

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="author" content="@cui-2017">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>图片比例尺量测工具 {{VERSION}}</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --line:#dfe4ec; --line2:#eceff4;
+  --ink:#16191f; --ink2:#454d5c; --ink3:#828b9a;
+  --accent:#1f3864; --accent2:#2f5597; --accentbg:#eef2f9;
+  --orange:#e67e22; --red:#c0392b; --green:#2b7a4b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-size:13px;line-height:1.55;overflow:hidden;
+  font-family:"Microsoft YaHei","PingFang SC",-apple-system,"Segoe UI",sans-serif;
+  display:flex;flex-direction:column}
+
+.topbar{flex:0 0 auto;height:54px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;background:var(--card);border-bottom:1px solid var(--line);z-index:5}
+.brand{display:flex;align-items:baseline;gap:9px;margin-right:6px}
+.brand b{font-size:15.5px;letter-spacing:-.2px}
+.brand i{font-style:normal;font-size:10.5px;color:#fff;background:var(--accent2);
+  padding:1px 5px;border-radius:3px;font-family:Consolas,monospace;letter-spacing:.5px}
+.fname{flex:1;min-width:0;color:var(--ink3);font-size:12px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;padding-left:4px}
+
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:6px;
+  padding:6px 11px;font-size:12.5px;cursor:pointer;white-space:nowrap;
+  font-family:inherit;transition:background .12s,border-color .12s,color .12s}
+.btn:hover:not(:disabled){background:var(--accentbg);border-color:#c3d1e8;color:var(--accent)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){background:#2a4a7a;border-color:#2a4a7a;color:#fff}
+.btn.mini{padding:4px 8px;font-size:12px}
+select.btn{padding:5px 8px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 3px}
+
+.main{flex:1;display:flex;min-height:0}
+.side{width:314px;flex:0 0 314px;background:var(--card);border-right:1px solid var(--line);
+  overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px}
+.card{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:#fcfdfe}
+.card h3{font-size:12.5px;color:var(--accent);display:flex;align-items:center;
+  justify-content:space-between;margin-bottom:9px;font-weight:700}
+.badge{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:9px;
+  background:#eef0f4;color:var(--ink3);font-family:Consolas,monospace}
+.badge.ok{background:#e4f2e9;color:var(--green)}
+.badge.warn{background:#fdecc8;color:#8a5a00}
+
+.row{display:flex;gap:6px;align-items:center}
+.row.mt{margin-top:7px}
+.grow{flex:1}
+label.fld{font-size:11.5px;color:var(--ink3);display:block;margin:9px 0 4px}
+
+input[type=text],input[type=number]{width:100%;border:1px solid var(--line);border-radius:6px;
+  padding:6px 8px;font-size:13px;font-family:inherit;color:var(--ink);background:#fff}
+input[type=text]:focus,input[type=number]:focus{outline:none;border-color:var(--accent2);
+  box-shadow:0 0 0 3px rgba(47,85,151,.1)}
+select{border:1px solid var(--line);border-radius:6px;padding:6px 6px;font-size:12.5px;
+  font-family:inherit;color:var(--ink2);background:#fff;cursor:pointer}
+
+.cand{display:flex;align-items:center;gap:7px;width:100%;text-align:left;
+  border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 9px;
+  margin-bottom:5px;cursor:pointer;font-family:inherit;font-size:12px;color:var(--ink2)}
+.cand:hover{border-color:var(--orange);background:#fffaf3}
+.cand b{color:var(--orange);font-size:11px;flex:0 0 auto}
+.cand span{font-family:Consolas,monospace;color:var(--ink);font-weight:700}
+.cand em{font-style:normal;color:var(--ink3);font-size:11px;margin-left:auto}
+
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{border:1px solid #e0c9a8;background:#fffaf3;color:#8a5a00;border-radius:12px;
+  padding:2px 9px;font-size:11.5px;cursor:pointer;font-family:inherit}
+.chip:hover{background:#fdecc8}
+
+.line{font-size:11.8px;color:var(--ink2);background:#f7f9fc;border-radius:6px;
+  padding:7px 9px;margin-top:8px;font-family:Consolas,"Microsoft YaHei",monospace;
+  line-height:1.5;word-break:break-all}
+.hintline{font-size:11.5px;color:var(--ink3);margin-top:7px;line-height:1.5}
+
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 5px;
+  cursor:pointer;font-family:inherit;font-size:12px;color:var(--ink2);text-align:center;
+  transition:all .12s;line-height:1.35}
+.tool:hover:not(:disabled){border-color:#c3d1e8;color:var(--accent)}
+.tool.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.tool:disabled{opacity:.4;cursor:not-allowed}
+.tool small{display:block;font-size:9.5px;opacity:.72;margin-top:1px;font-weight:400}
+
+.optrow{display:flex;align-items:center;gap:6px;margin-top:9px;padding:7px 9px;
+  border:1px solid var(--line);border-radius:7px;background:#f7f9fc;cursor:pointer;
+  font-size:11.8px;color:var(--ink2);user-select:none}
+.optrow:hover{border-color:#c3d1e8;background:#eef2f9}
+.optrow input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent2);
+  cursor:pointer;margin:0;flex:0 0 auto}
+.optrow em{font-style:normal;font-size:10.5px;color:var(--ink3);margin-left:auto}
+
+.swrow{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;padding:0;cursor:pointer;
+  box-shadow:0 0 0 1px #d5dbe6;transition:box-shadow .12s}
+.sw:hover{box-shadow:0 0 0 1px #9db4d8}
+.sw.on{box-shadow:0 0 0 2px var(--accent2)}
+.sw.auto{width:auto;border-radius:13px;display:inline-flex;align-items:center;gap:5px;
+  padding:0 8px;height:24px;background:#f7f9fc;box-shadow:0 0 0 1px #d5dbe6}
+.sw.auto i{width:13px;height:13px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px #bbb}
+.sw.auto u{text-decoration:none;font-size:10.5px;color:var(--ink2)}
+
+.slider{display:flex;align-items:center;gap:8px;margin-top:5px}
+.slider input[type=range]{flex:1;accent-color:var(--accent2);height:16px}
+.slider span{font-size:11px;color:var(--ink2);font-family:Consolas,monospace;
+  min-width:74px;text-align:right}
+
+.objlist{max-height:170px;overflow-y:auto;margin-top:2px}
+.obj{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;
+  cursor:pointer;font-size:12px}
+.obj:hover{background:#f5f8fd}
+.obj.sel{background:var(--accentbg);box-shadow:inset 0 0 0 1px #c3d1e8}
+.obj .oi{color:var(--ink3);font-size:10.5px;width:14px;font-family:Consolas,monospace}
+.dotc{width:9px;height:9px;border-radius:50%;display:block;flex:0 0 auto;
+  box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.obj .ot{color:var(--ink3);font-size:10.5px;flex:0 0 auto}
+.obj .ov{font-family:Consolas,monospace;font-weight:700;color:var(--ink);margin-left:auto;
+  white-space:nowrap;font-size:11.5px}
+.odel{border:none;background:none;color:#c0c6d0;font-size:15px;
+  cursor:pointer;line-height:1;padding:0 2px;flex:0 0 auto}
+.odel:hover{color:var(--red)}
+.empty{color:var(--ink3);font-size:11.5px;padding:8px 4px;line-height:1.6}
+
+.stage{flex:1;position:relative;background:#23272e;overflow:hidden;cursor:crosshair;min-width:0}
+.stage.drag::after{content:"";position:absolute;inset:8px;border:2px dashed #6f9be0;
+  border-radius:8px;pointer-events:none}
+#cvBase,#cvOv{position:absolute;left:0;top:0}
+.hintbar{position:absolute;left:12px;bottom:12px;background:rgba(20,24,30,.82);
+  color:#d5dbe6;font-size:11.5px;padding:5px 11px;border-radius:14px;pointer-events:none;
+  max-width:74%;backdrop-filter:blur(4px)}
+
+.statusbar{flex:0 0 auto;height:27px;display:flex;align-items:center;gap:18px;
+  padding:0 14px;background:var(--card);border-top:1px solid var(--line);
+  font-size:11.5px;color:var(--ink3);font-family:Consolas,"Microsoft YaHei",monospace}
+.statusbar span b{color:var(--ink2);font-weight:400}
+
+#toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,14px);
+  background:rgba(25,30,38,.92);color:#fff;font-size:12.5px;padding:8px 16px;
+  border-radius:18px;opacity:0;pointer-events:none;transition:all .22s;z-index:50;
+  max-width:80vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.topbar,.brand{white-space:nowrap}
+.brand{align-items:center;gap:7px}
+.brand i{font-size:11px;padding:2px 6px;border-radius:4px}
+#btnAbout{border-color:transparent;color:var(--accent2);font-size:12px;padding:5px 7px}
+#btnAbout:hover{background:var(--accentbg)}
+.private{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;color:var(--ink2);padding:5px 6px;border-radius:6px}
+.private:has(:checked){color:#125e49;background:#e5f5ee}
+.private input{accent-color:var(--green)}
+:focus-visible{outline:3px solid #4984c7;outline-offset:2px}
+#aboutDialog{margin:auto;width:min(430px,calc(100vw - 32px));max-height:88vh;border:none;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 24px 70px #13213745;overflow:auto}
+#aboutDialog::backdrop{background:rgb(12 24 39 / 50%)}
+.about-main{padding:22px 24px 24px}
+.about-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.about-head h2{font-size:18px;font-weight:650;letter-spacing:.2px}
+.about-rule{height:13px;margin:0 0 17px;border-top:2px solid var(--accent2);background:repeating-linear-gradient(90deg,#426697 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,#6a88b5 0 1px,transparent 1px 8px) top/100% 5px no-repeat}
+.about-version{font:12px/1.4 Consolas,monospace;color:var(--accent2);padding:3px 6px;border-radius:4px;background:var(--accentbg)}
+.about-links{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;margin:20px 0}
+.about-links dt,.about-note{color:var(--ink2)}
+.about-links dd{overflow-wrap:anywhere}
+.about-links a{color:var(--accent2);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.about-links small{display:inline-block;background:#edf2f7;color:#49617d;margin-left:8px;padding:1px 5px;border-radius:5px}
+.about-note{font-size:12px;line-height:1.75;background:#f2f6fb;border-radius:8px;padding:10px 12px;margin-bottom:14px}
+.about-main summary{cursor:pointer;font-size:12px;color:var(--accent2)}
+.about-main pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.55 Consolas,monospace;margin-top:10px}
+.about-foot{display:flex;justify-content:flex-end;margin-top:16px}
+.about-foot button{min-width:76px}
+@media(max-width:1100px){.topbar{height:auto;min-height:54px;flex-wrap:wrap;gap:6px;padding:8px 10px}.topbar .sep{display:none}.fname{flex-basis:85px}.statusbar{gap:10px;padding:0 8px}.statusbar span:last-child{display:none}}
+@media(max-width:750px){.side{width:250px;flex-basis:250px}.statusbar{flex-wrap:wrap;height:auto;min-height:26px;font-size:10px}.fname{flex-basis:100px}.topbar .btn{padding:5px 8px;font-size:12px}}
+@media(max-width:560px){.main{flex-direction:column-reverse;min-height:0}.stage{flex:1 1 auto;min-height:100px}.side{width:100%;flex-basis:44%;min-height:0}.side .card{flex-shrink:0}.statusbar span:nth-child(3){display:none}.about-main{padding:18px}}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#cfd6e2;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#b7c0cf}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><b>图片比例尺量测</b><i id="version">{{VERSION}}</i><button class="btn" id="btnAbout" aria-haspopup="dialog" aria-controls="aboutDialog">关于</button></div>
+  <button class="btn primary" id="btnOpen" title="打开本地图片，原图目录可作为保存起点">打开图片</button>
+  <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp,.tif,.tiff,image/*" style="display:none">
+  <select class="btn" id="pageSel" aria-label="TIFF 页码" style="display:none"></select>
+  <span class="fname" id="fileName">未载入图片</span>
+  <div class="sep"></div>
+  <button class="btn" id="btnFit">适应窗口</button>
+  <button class="btn" id="btn100">100%</button>
+  <div class="sep"></div>
+  <label class="private" title="隐藏顶栏原名，导出时去掉原名。图像中的文字和标识仍会保留。"><input type="checkbox" id="anonymous" autocomplete="off">匿名导出</label>
+  <select class="btn" id="outFmt" title="输出格式" aria-label="输出格式" style="width:106px">
+    <option value="auto" selected>跟随原图</option>
+    <option value="png">PNG</option>
+    <option value="tiff">TIFF</option>
+    <option value="jpeg">JPEG</option>
+    <option value="bmp">BMP</option>
+  </select>
+  <button class="btn primary" id="btnExport">导出标注图 · PNG</button>
+  <button class="btn" id="btnCsv" disabled>导出 CSV</button>
+</div>
+
+<div class="main">
+  <aside class="side">
+
+    <div class="card">
+      <h3>1 · 标尺标定 <span class="badge" id="calState">未标定</span></h3>
+      <div id="candList"></div>
+      <div class="row" id="autoRow">
+        <button class="btn grow" id="btnAuto" disabled>无自动候选</button>
+      </div>
+      <div class="row mt">
+        <button class="btn grow" id="btnManual" disabled>手动框选标尺（点两点）</button>
+      </div>
+
+      <div id="calPanel" style="display:none">
+        <label class="fld">标尺像素长度</label>
+        <div class="line" id="barLen">—</div>
+        <label class="fld">该标尺代表的实际长度（点选候选或手填）</label>
+        <div class="chips" id="chips"></div>
+        <div class="row mt">
+          <input type="number" id="calValue" class="grow" step="any" min="0" placeholder="例如 10">
+          <select id="calUnit" style="width:74px">
+            <option value="μm" selected>μm</option>
+            <option value="nm">nm</option>
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+          </select>
+        </div>
+        <div class="line" id="calPreview">请输入标尺对应的实际长度</div>
+        <button class="btn primary" id="btnConfirm" style="width:100%;margin-top:8px">确认标定</button>
+      </div>
+
+      <div id="calDone" style="display:none">
+        <div class="line" id="calResult"></div>
+        <div class="row mt">
+          <button class="btn mini grow" id="btnRecal">重新标定</button>
+        </div>
+      </div>
+      <div class="hintline" id="calHint">数值只作预填，必须由你确认后才生效。</div>
+    </div>
+
+    <div class="card">
+      <h3>2 · 量测</h3>
+      <div class="tools">
+        <button class="tool" id="tool-pan">平移<small>点选对象</small></button>
+        <button class="tool" id="tool-calibrate">定标尺<small>点两点</small></button>
+        <button class="tool" id="tool-distance" disabled>两点间<small>线宽也用它</small></button>
+        <button class="tool" id="tool-parallel" disabled>平行线<small>三次点击</small></button>
+        <button class="tool" id="tool-twoline" disabled>两线间<small>四次点击</small></button>
+        <button class="tool" id="tool-circle" disabled>三点定圆<small>量圆直径</small></button>
+        <button class="tool" id="tool-circle2" disabled>两点定径<small>按直径点</small></button>
+        <button class="tool" id="tool-hide">隐藏标注<small>看原图</small></button>
+      </div>
+      <label class="optrow" id="paraExtRow">
+        <input type="checkbox" id="paraExt" checked>
+        <span>平行线画延长线</span><em>虚线＝无限延伸</em>
+      </label>
+    </div>
+
+    <div class="card">
+      <h3>3 · 标注样式</h3>
+      <label class="fld" style="margin-top:0">颜色</label>
+      <div class="swrow" id="swatches"></div>
+      <div class="row mt">
+        <input type="color" id="colorPick" style="width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer">
+        <input type="text" id="colorHex" class="grow" placeholder="#c0392b" maxlength="7">
+      </div>
+      <div class="hintline" id="toneHint">载图后自动给出候选色</div>
+
+      <label class="fld">标识线宽</label>
+      <div class="slider">
+        <input type="range" id="lwRange" min="0.8" max="6" step="0.2" value="2.1">
+        <span id="lwVal">2.1 px</span>
+      </div>
+
+      <label class="fld">标注字号</label>
+      <div class="slider">
+        <input type="range" id="fsRange" min="1" max="4" step="0.1" value="2.2">
+        <span id="fsVal">2.2 % · 21 px</span>
+      </div>
+
+      <div id="selColorRow" style="display:none;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)">
+        <label class="fld" style="margin-top:0">选中项单独配色 · <b id="selColorName" style="color:var(--accent)"></b></label>
+        <div class="swrow" id="selSwatches"></div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <span style="font-size:11.5px;color:#828b9a;width:44px">单位</span>
+        <select id="dispUnit" class="grow">
+          <option value="auto" selected>自动</option>
+          <option value="nm">nm</option>
+          <option value="μm">μm</option>
+          <option value="mm">mm</option>
+        </select>
+      </div>
+      <div class="row mt">
+        <span style="font-size:11.5px;color:#828b9a;width:44px">小数位</span>
+        <select id="decimals" class="grow">
+          <option value="auto" selected>自动（&lt;10 两位）</option>
+          <option value="0">0 位</option>
+          <option value="1">1 位</option>
+          <option value="2">2 位</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4 · 测量清单 <span class="badge" id="objCount">0</span></h3>
+      <div class="objlist" id="objList"></div>
+      <div class="row mt">
+        <button class="btn mini grow" id="btnUndo">撤销</button>
+        <button class="btn mini grow" id="btnRedo">重做</button>
+        <button class="btn mini grow" id="btnClear">清空</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="stage" id="stage">
+    <canvas id="cvBase"></canvas>
+    <canvas id="cvOv"></canvas>
+    <div class="hintbar" id="stageHint">拖入图片，或点「打开图片」</div>
+  </section>
+</div>
+
+<div class="statusbar">
+  <span>尺寸 <b id="stSize">未载图</b></span>
+  <span>缩放 <b id="stZoom">—</b></span>
+  <span>光标 <b id="stCoord">x —, y —</b></span>
+  <span>保存 <b id="stSave">—</b></span>
+  <span style="margin-left:auto">右键 <b>撤销一步</b>　Ctrl+Z <b>撤销</b>　Del <b>删除选中</b></span>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="aboutDialog" aria-labelledby="aboutTitle">
+  <div class="about-main">
+    <div class="about-rule" aria-hidden="true"></div>
+    <div class="about-head"><h2 id="aboutTitle">图片比例尺量测工具</h2><span class="about-version">{{VERSION}}</span></div>
+    <dl class="about-links">
+      <dt>制作者</dt><dd><a href="https://github.com/cui-2017" rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer">@cui-2017 ↗</a></dd>
+      <dt>源码仓库</dt><dd id="repoEntry">{{REPOSITORY}}</dd>
+    </dl>
+    <p class="about-note">图片在本机处理。只有主动点击外部链接才会打开 GitHub。匿名导出会移除原文件名，图中的文字和标记仍需自行检查。</p>
+    <details><summary>项目许可 · MIT　© 2026 cui-2017</summary><pre id="projectLicense">{{LICENSE}}</pre></details>
+    <details style="margin-top:10px"><summary>第三方许可与版权声明</summary><pre id="thirdPartyNotices">{{NOTICES}}</pre></details>
+    <div class="about-foot"><button id="btnCloseAbout" class="btn primary" autofocus>关闭</button></div>
+  </div>
+</dialog>
+
+<script>/*__PAKO__*/</script>
+<script>/*__UTIF__*/</script>
+<script>/*__DETECT__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
